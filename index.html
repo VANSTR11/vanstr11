@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GordenCantik - Toko Gorden Online</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background: #f5f5f5; }
+    header { background: #2c3e50; color: white; padding: 1rem; position: sticky; top: 0; z-index: 100; }
+    .nav { max-width: 1200px; margin: auto; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.5rem; font-weight: bold; }
+    .cart-btn { background: #e74c3c; border: none; color: white; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .hero { background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1615874959474-d609faaedf12?w=1200'); background-size: cover; color: white; text-align: center; padding: 4rem 1rem; }
+    .hero h1 { font-size: 2.5rem; margin-bottom: 1rem; }
+    .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+    .section-title { text-align: center; margin-bottom: 2rem; font-size: 2rem; color: #2c3e50; }
+    #product-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; }
+    .product-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); transition: 0.3s; }
+    .product-card:hover { transform: translateY(-5px); }
+    .product-card img { width: 100%; height: 200px; object-fit: cover; }
+    .product-info { padding: 1rem; }
+    .product-card h3 { margin-bottom: 0.5rem; font-size: 1.1rem; }
+    .price { color: #e74c3c; font-weight: bold; font-size: 1.2rem; margin-bottom: 1rem; }
+    .product-card button { width: 100%; background: #27ae60; color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .product-card button:hover { background: #219150; }
+    
+    /* Modal Keranjang */
+    .modal { display: none; position: fixed; z-index: 200; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); }
+    .modal-content { background: white; margin: 10% auto; padding: 20px; border-radius: 12px; width: 90%; max-width: 500px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .close { font-size: 28px; cursor: pointer; }
+    .cart-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+    .cart-total { text-align: right; font-size: 1.3rem; margin: 1rem 0; font-weight: bold; }
+    .checkout-btn { width: 100%; background: #25D366; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+    
+    footer { background: #2c3e50; color: white; text-align: center; padding: 2rem 1rem; margin-top: 3rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="logo">GordenCantik</div>
+      <button class="cart-btn" onclick="openCart()">🛒 Keranjang <span id="cart-count">0</span></button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Gorden Cantik Harga Pabrik</h1>
+    <p>Blackout, Minimalis, Vitrase - Siap Kirim Seluruh Indonesia</p>
+  </section>
+
+  <div class="container">
+    <h2 class="section-title">Katalog Produk</h2>
+    <div id="product-list"></div>
+  </div>
+
+  <!-- Modal Keranjang -->
+  <div id="cartModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Keranjang Belanja</h2>
+        <span class="close" onclick="closeCart()">&times;</span>
+      </div>
+      <div id="cart-items"></div>
+      <div class="cart-total">Total: <span id="total-harga">Rp 0</span></div>
+      <button class="checkout-btn" onclick="checkoutWA()">Checkout via WhatsApp</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 GordenCantik. WA: 0812-3456-7890</p>
+  </footer>
+
+  <script>
+    const products = [
+      { id: 1, nama: "Gorden Blackout Polos Coklat", harga: 185000, gambar: "https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?w=500" },
+      { id: 2, nama: "Gorden Minimalis Motif Garis", harga: 150000, gambar: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=500" },
+      { id: 3, nama: "Vitrase Putih Premium", harga: 95000, gambar: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=500" },
+      { id: 4, nama: "Gorden Smokring Abu-abu", harga: 210000, gambar: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=500" }
+    ];
+
+    let cart = [];
+    const modal = document.getElementById('cartModal');
+
+    function renderProducts() {
+      const list = document.getElementById('product-list');
+      list.innerHTML = products.map(p => `
+        <div class="product-card">
+          <img src="${p.gambar}" alt="${p.nama}">
+          <div class="product-info">
+            <h3>${p.nama}</h3>
+            <p class="price">Rp ${p.harga.toLocaleString('id-ID')}</p>
+            <button onclick="addToCart(${p.id})">+ Tambah Keranjang</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const produk = products.find(p => p.id === id);
+      const item = cart.find(i => i.id === id);
+      if (item) item.qty++; else cart.push({ ...produk, qty: 1 });
+      updateCart();
+      alert(`${produk.nama} ditambahkan ke keranjang!`);
+    }
+
+    function updateCart() {
+      const cartCount = document.getElementById('cart-count');
+      const cartItems = document.getElementById('cart-items');
+      const totalHarga = document.getElementById('total-harga');
+      
+      let totalQty = 0, total = 0;
+      cartItems.innerHTML = cart.map(item => {
+        totalQty += item.qty;
+        total += item.harga * item.qty;
+        return `<div class="cart-item"><span>${item.nama} x${item.qty}</span><span>Rp ${(item.harga * item.qty).toLocaleString('id-ID')}</span></div>`;
+      }).join('') || '<p>Keranjang kosong</p>';
+      
+      cartCount.innerText = totalQty;
+      totalHarga.innerText = `Rp ${total.toLocaleString('id-ID')}`;
+    }
+
+    function openCart() { modal.style.display = 'block'; }
+    function closeCart() { modal.style.display = 'none'; }
+    window.onclick = e => { if (e.target == modal) closeCart(); }
+
+    function checkoutWA() {
+      if (cart.length === 0) return alert('Keranjang masih kosong!');
+      const noWA = '6281234567890'; // GANTI NOMOR WA KAMU DI SINI
+      let pesan = `Halo GordenCantik, saya mau order:%0A%0A`;
+      let total = 0;
+      cart.forEach(item => {
+        pesan += `- ${item.nama} x${item.qty} = Rp ${(item.harga * item.qty).toLocaleString('id-ID')}%0A`;
+        total += item.harga * item.qty;
+      });
+      pesan += `%0ATotal: Rp ${total.toLocaleString('id-ID')}%0A%0AMohon info ongkir & total bayarnya.`;
+      window.open(`https://wa.me/${noWA}?text=${pesan}`, '_blank');
+    }
+
+    document.addEventListener('DOMContentLoaded', renderProducts);
+  </script>
+</body>
+</html>
